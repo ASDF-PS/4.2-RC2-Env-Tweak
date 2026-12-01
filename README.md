@@ -4,8 +4,9 @@
 > for [issue #2405](https://github.com/PSAppDeployToolkit/PSAppDeployToolkit/issues/2405):
 > `Set-ADTEnvironmentVariable -Append` replaces the whole variable when the value is already present.
 >
-> **The fix and its tests are one commit: [d828159](https://github.com/ASDF-PS/4.2-RC2-Env-Tweak/commit/d828159).**
-> Everything else is upstream rc2.
+> **Full diff against rc2: [278bb5b...main](https://github.com/ASDF-PS/4.2-RC2-Env-Tweak/compare/278bb5b...main)**
+> (the fix is [d828159](https://github.com/ASDF-PS/4.2-RC2-Env-Tweak/commit/d828159), plus a follow-up commit for the
+> repo's analyzers, and this README). Everything else is upstream rc2.
 >
 > | Case (rc2) | Before | After |
 > |---|---|---|
@@ -16,9 +17,17 @@
 > | `C:\a;` + append `C:\b` | `C:\a;;C:\b` | `C:\a;C:\b` |
 > | User hive `%SystemRoot%\A;C:\B` (REG_EXPAND_SZ) + append `C:\B` | `C:\B` | unchanged, still REG_EXPAND_SZ |
 >
-> These results come from compiling `src/PSADT/Utilities/EnvironmentUtilities.cs` from each commit and calling it directly.
-> The full solution has not been built and the new xUnit/Pester tests have not been run, since the machine
-> used has no .NET SDK.
+> **Test results** (Windows 11, .NET SDK 10.0.401, Pester 6.2.0, built with the repo's own `Invoke-ADTModuleBuild -Steps DotNet`):
+>
+> | Suite | rc2 | With fix |
+> |---|---|---|
+> | Full C# suite (`PSADT.slnx`, Release and Debug, net472 + net8.0) | n/a | 7,377 total, 0 failed, 45 skipped |
+> | `PSADT.Invoke.slnx` | n/a | 15/15 |
+> | `EnvironmentUtilitiesTests` (xUnit, net472 + net8.0) | 14 failed of 94 (all 7 new tests, on both frameworks) | 94/94 |
+> | `Set-ADTEnvironmentVariable.Tests.ps1` (Pester) | n/a | 18/18 |
+>
+> The existing test "Leaves a list alone when what was appended is already in it" used a single-entry list, where replacing
+> the list with the appended value looks the same as leaving it alone, which is why the bug got past it.
 
 # ![PSAppDeployToolkit](https://github.com/user-attachments/assets/acfafa06-75ef-4988-aea6-5711fd9b6fc4)
 
