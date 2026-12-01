@@ -121,6 +121,27 @@ Tests Passed: 18, Failed: 0, Skipped: 0, Inconclusive: 0, NotRun: 0
 The pre-existing "Leaves a list alone when what was appended is already in it" test uses a single-entry list (`first` +
 `first`). Replacing the list with the appended value gives the same result there, so it couldn't catch this bug.
 
+## GitHub Actions (`module-build.yml`)
+
+Upstream's workflow came with the snapshot and runs `build.ps1` under Windows PowerShell 5.1 on every push.
+
+| Run | Commit | Result | Cause |
+|---|---|---|---|
+| #1 | `ab25643` | Failed (C# build) | The analyzer errors described under Build notes, fixed in `6369c84`. |
+| #2 | `293a041` | Failed (Pester): 4,664 passed, the **2 new** `Set-ADTEnvironmentVariable` tests failed | C# build, all C# tests and every Analyze check passed. The Pester tests ran against the **rc2 DLLs committed in `modules\PSAppDeployToolkit\lib`**, not the fixed source. |
+
+Why run #2 used the old DLLs:
+
+- Upstream commits the module's compiled DLLs together with C# source changes.
+- `Invoke-ADTDotNetCompilation` only rebuilds them into the module when git shows source changes newer than the committed
+  DLLs.
+- The workflow checks out with `fetch-depth: 1`, so the DLLs and the source appear to share one commit date and the build
+  logged "debug build not required".
+- The failing output was exactly the rc2 behaviour: `'third'` and `'C:\Tools\bin'`.
+
+The fix is to commit the rebuilt DLLs, as upstream does. With them, `Set-ADTEnvironmentVariable.Tests.ps1` passes 18/18 under
+Windows PowerShell 5.1.26100 (net472 DLLs) as well as PowerShell 7.6 (net8.0 DLLs).
+
 ## Build notes
 
 - The repo's analyzers run as errors. The first build of the fix failed on RCS1112 / MA0029 (two chained `Where()` calls)
