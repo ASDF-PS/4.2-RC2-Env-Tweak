@@ -1,4 +1,26 @@
-﻿# ![PSAppDeployToolkit](https://github.com/user-attachments/assets/acfafa06-75ef-4988-aea6-5711fd9b6fc4)
+﻿> [!NOTE]
+> **This is not the official PSAppDeployToolkit repository.** It is an unmodified snapshot of upstream tag
+> [`4.2.0-rc2`](https://github.com/PSAppDeployToolkit/PSAppDeployToolkit/tree/4.2.0-rc2) with one proposed fix on top,
+> for [issue #2405](https://github.com/PSAppDeployToolkit/PSAppDeployToolkit/issues/2405):
+> `Set-ADTEnvironmentVariable -Append` replaces the whole variable when the value is already present.
+>
+> **The fix and its tests are one commit: [d828159](https://github.com/ASDF-PS/4.2-RC2-Env-Tweak/commit/d828159).**
+> Everything else is upstream rc2.
+>
+> | Case (rc2) | Before | After |
+> |---|---|---|
+> | `C:\a;C:\b;C:\c` + append `C:\c` | `C:\c` | `C:\a;C:\b;C:\c` |
+> | `C:\Windows;C:\Tools\bin64` + append `C:\Tools\bin` | `C:\Tools\bin` | `C:\Windows;C:\Tools\bin64;C:\Tools\bin` |
+> | `C:\a;C:\B` + append `c:\b` | `c:\b` | `C:\a;C:\B` |
+> | `C:\a` + append `C:\a;C:\b;C:\b` | `C:\a;C:\a;C:\b;C:\b` | `C:\a;C:\b` |
+> | `C:\a;` + append `C:\b` | `C:\a;;C:\b` | `C:\a;C:\b` |
+> | User hive `%SystemRoot%\A;C:\B` (REG_EXPAND_SZ) + append `C:\B` | `C:\B` | unchanged, still REG_EXPAND_SZ |
+>
+> These results come from compiling `src/PSADT/Utilities/EnvironmentUtilities.cs` from each commit and calling it directly.
+> The full solution has not been built and the new xUnit/Pester tests have not been run, since the machine
+> used has no .NET SDK.
+
+# ![PSAppDeployToolkit](https://github.com/user-attachments/assets/acfafa06-75ef-4988-aea6-5711fd9b6fc4)
 
 ![PowerShell Gallery](https://img.shields.io/powershellgallery/dt/psappdeploytoolkit?logoSize=auto&label=PowerShell%20Gallery)
 ![GitHub](https://img.shields.io/github/downloads/psappdeploytoolkit/psappdeploytoolkit/total?label=GitHub)
