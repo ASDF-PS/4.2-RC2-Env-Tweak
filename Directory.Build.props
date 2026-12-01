@@ -1,0 +1,123 @@
+﻿<Project>
+  <!-- Common properties for all PSADT projects -->
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <Deterministic>true</Deterministic>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <GenerateSupportedRuntime>false</GenerateSupportedRuntime>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+    <WarningLevel>9999</WarningLevel>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <CheckForOverflowUnderflow>true</CheckForOverflowUnderflow>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>latest-all</AnalysisLevel>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Platforms>AnyCPU</Platforms>
+    <EmbedAllSources>false</EmbedAllSources>
+    <EmbedUntrackedSources>false</EmbedUntrackedSources>
+    <StaticAnalysisCodeType>General</StaticAnalysisCodeType>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+
+  <!-- Debug symbol generation must be configured early so SDK targets derive symbol output/copy state correctly. -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'PSADT.Interop'">
+    <DebugSymbols>false</DebugSymbols>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(MSBuildProjectName)' != 'PSADT.Interop'">
+    <DebugSymbols>true</DebugSymbols>
+  </PropertyGroup>
+
+  <!-- Common company/product metadata -->
+  <PropertyGroup>
+    <Company>PSAppDeployToolkit Team</Company>
+    <AssemblyCompany>PSAppDeployToolkit Team</AssemblyCompany>
+    <Copyright>Copyright © 2026 PSAppDeployToolkit Team. All rights reserved.</Copyright>
+    <AssemblyVersion>4.2.0.0</AssemblyVersion>
+    <InformationalVersion>4.2.0</InformationalVersion>
+  </PropertyGroup>
+
+  <!-- Debug configuration -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+    <Optimize>false</Optimize>
+  </PropertyGroup>
+
+  <!-- Release configuration -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <Optimize>true</Optimize>
+  </PropertyGroup>
+
+  <!-- Banned API analyzer -->
+  <ItemGroup>
+    <PackageReference Include="Meziantou.Analyzer">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.Extensions.StaticAnalysis">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Roslynator.Analyzers">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+  <ItemGroup>
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />
+  </ItemGroup>
+  <PropertyGroup>
+    <MeziantouAnalysisMode>all-errors</MeziantouAnalysisMode>
+  </PropertyGroup>
+
+  <!--
+    The SDK references this package itself, but only on machines with no installed .NET Framework targeting
+    pack, so the lock file it writes differs between Windows and Linux and locked-mode restore then fails
+    with NU1004. Referencing it outright suppresses the SDK's implicit reference and pins one graph.
+  -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net472'">
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!--
+    Restore writes a packages.lock.json beside each project, pinning the exact resolved version and content
+    hash of every dependency, transitive ones included. Several entries in Directory.Packages.props are
+    version ranges rather than exact pins, so without a lock file the restored graph can shift underneath
+    us with no change to this repository. Commit the updated lock files alongside whatever changed them.
+
+    In CI, RestoreLockedMode makes restore fail with NU1004 instead of quietly rewriting the lock file, so
+    a dependency change nobody committed cannot ride along in a build.
+
+    This does not reach the vendored Fluence.Wpf subtree, which stops the Directory.Build.props walk with
+    its own file and sets the same properties there.
+  -->
+  <PropertyGroup>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <RestoreLockedMode Condition="'$(GITHUB_ACTIONS)' == 'true'">true</RestoreLockedMode>
+  </PropertyGroup>
+
+  <!--
+    build.ps1 publishes PSADT.WindowsRuntime.TrimHarness with "dotnet publish -r win-x64", which restores a
+    runtime-specific dependency graph. A lock file generated by an ordinary restore has no runtime
+    identifier section, so that publish fails locked-mode restore with NU1004 for every project in the
+    harness graph. Declaring the identifier here puts the win-x64 target into the lock files up front, so
+    the ordinary build and the publish agree on the graph.
+
+    RuntimeIdentifiers is restore-time only; it does not make any project produce runtime-specific output.
+  -->
+  <PropertyGroup>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+  </PropertyGroup>
+
+  <!-- Common embedded resource for license -->
+  <ItemGroup>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)COPYING.Lesser" />
+  </ItemGroup>
+</Project>
