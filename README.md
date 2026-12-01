@@ -26,6 +26,8 @@
 > | `EnvironmentUtilitiesTests` (xUnit, net472 + net8.0) | 14 failed of 94 (all 7 new tests, on both frameworks) | 94/94 |
 > | `Set-ADTEnvironmentVariable.Tests.ps1` (Pester) | n/a | 18/18 |
 >
+> Full breakdown (per project, skip reasons, the new tests on rc2 vs fixed, Pester output): [TEST-RESULTS.md](TEST-RESULTS.md).
+>
 > The existing test "Leaves a list alone when what was appended is already in it" used a single-entry list, where replacing
 > the list with the appended value looks the same as leaving it alone, which is why the bug got past it.
 
